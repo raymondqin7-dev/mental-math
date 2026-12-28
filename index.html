@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mental math practice</title>
+<meta name="description" content="Timed mental math practice with three modes: arithmetic, fraction and decimal conversions, and estimation.">
+<meta name="theme-color" content="#dddddd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mental math">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script>
+  // Apply dark mode before the page is drawn, so it never flashes white.
+  try {
+    if (JSON.parse(localStorage.getItem("mm1:prefs") || "{}").dark) document.documentElement.setAttribute("data-theme", "dark");
+  } catch (e) {}
+</script>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top" id="top">
+    <h1>Mental math practice</h1>
+    <button type="button" class="btn" id="darkBtn">Dark mode</button>
+  </header>
+
+  <!-- Settings screen: the three tabs, the settings of the open tab, and its history. -->
+  <main id="settingsView">
+    <div class="tabs" role="tablist" aria-label="Practice mode">
+      <button type="button" class="tab" role="tab" data-mode="arith" aria-selected="true">Mental math</button>
+      <button type="button" class="tab" role="tab" data-mode="conv" aria-selected="false">Fractions to decimals</button>
+      <button type="button" class="tab" role="tab" data-mode="estim" aria-selected="false">Estimation</button>
+    </div>
+
+    <!-- The settings are filled in by js/app.js, because they differ for each tab. -->
+    <form class="panel" id="settingsForm" novalidate autocomplete="off"></form>
+
+    <section class="history" aria-label="History">
+      <div class="histhead">
+        <b>History for this preset</b>
+        <span class="note" id="histStats"></span>
+      </div>
+      <p class="note" id="histNote" hidden></p>
+      <div id="histPlot"></div>
+      <div class="row"><button type="button" class="btn small" id="clearHistBtn" hidden>Clear history</button></div>
+    </section>
+
+    <p class="note foot">
+      During a round, Esc starts it again. In multiple choice, the keys 1 to 4 pick an answer.
+      Presets and scores are saved in this browser, on this device only.
+      <span id="offlineNote"></span>
+    </p>
+  </main>
+
+  <!-- Round screen. -->
+  <main id="gameView" hidden>
+    <div class="panel game">
+      <div class="hud">
+        <span id="hudLeft"></span>
+        <span id="hudRight"></span>
+      </div>
+
+      <p class="prompt" id="qPrompt" hidden></p>
+      <div class="picture" id="qPicture" hidden></div>
+
+      <form id="answerForm" novalidate autocomplete="off">
+        <div class="q" id="qLine">
+          <span id="qText"></span>
+          <span id="qSuffix"></span>
+          <span class="ansbox" id="singleBox">
+            <span id="qPrefix" hidden>0.</span>
+            <input id="answer" type="text" inputmode="decimal" maxlength="24" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Answer">
+            <button type="button" class="btn slash" id="slashBtn" hidden aria-label="Fraction bar">/</button>
+            <button type="submit" class="btn submit" id="submitBtn" hidden>Submit<span class="keyhint"> (Enter)</span></button>
+          </span>
+        </div>
+
+        <div class="bounds" id="boundsRow" hidden>
+          <label>Lower bound <input id="lower" type="text" inputmode="decimal" maxlength="24" autocomplete="off" enterkeyhint="next"></label>
+          <label>Upper bound <input id="upper" type="text" inputmode="decimal" maxlength="24" autocomplete="off" enterkeyhint="go"></label>
+          <button type="submit" class="btn submit" id="submitBtn2">Submit<span class="keyhint"> (Enter)</span></button>
+        </div>
+
+        <div class="mc" id="mcRow" hidden></div>
+      </form>
+
+      <p class="note hint" id="hintLine" hidden></p>
+      <p class="note last" id="lastLine"></p>
+
+      <div class="gamebtns">
+        <button type="button" class="btn" id="endBtn">End</button>
+        <button type="button" class="btn" id="resetBtn">Reset<span class="keyhint"> (Esc)</span></button>
+      </div>
+    </div>
+  </main>
+
+  <!-- End of round screen. -->
+  <main id="endView" hidden>
+    <div class="panel end">
+      <p class="score" id="endScore"></p>
+      <p class="note" id="endDetail"></p>
+      <p class="note" id="endNote" hidden></p>
+      <div class="endbtns">
+        <button type="button" class="btn" id="againBtn">Try again</button>
+        <button type="button" class="btn" id="changeBtn">Change settings</button>
+      </div>
+      <details id="review">
+        <summary>Review answers</summary>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Question</th><th>Your answer</th><th>Answer</th><th>Points</th></tr></thead>
+            <tbody id="reviewBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </main>
+
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/store.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Mental math practice",
+  "short_name": "Mental math",
+  "description": "Timed mental math practice: arithmetic, fraction and decimal conversions, and estimation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#dddddd"
+}
