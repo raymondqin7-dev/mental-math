@@ -466,6 +466,7 @@
 
   function setView(view) {
     state.view = view;
+    document.body.dataset.view = view; // style.css lays out the round and its result differently
     // The button that was just pressed is about to be hidden. Take the cursor off it,
     // or Enter and Space would keep pressing it (and restart a multiple choice round).
     const active = document.activeElement;
@@ -502,8 +503,7 @@
     stopTicker();
     round = MM.engine.create(run.mode, S.copy(run.settings), Date.now());
     setView("game");
-    drawQuestion();
-    drawHud();
+    showQuestion();
     ticker = setInterval(onTick, 100);
   }
 
@@ -568,6 +568,7 @@
     show($("qPrompt"), !!q.prompt);
     $("qPicture").innerHTML = q.picture ? MM.draw.picture(q.picture) : "";
     show($("qPicture"), !!q.picture);
+    $("gamePanel").classList.toggle("pic", !!q.picture);
 
     $("qText").innerHTML = hasText ? q.html : ""; // q.html is built in questions.js from numbers only
     $("qSuffix").textContent = hasText ? q.suffix : "";
@@ -608,7 +609,36 @@
     show($("hintLine"), !!hint);
     $("lastLine").textContent = lastLine();
     if (window.scrollY > 0) window.scrollTo(0, 0); // every question starts at the top of the page
+    $("gamePanel").scrollTop = 0; // and at the top of its box, where a small window makes the box scroll
     focusAnswer();
+  }
+
+  // On a computer the box of the round is never taller than the window (see style.css),
+  // and style.css sizes a picture for the room a wide window leaves it. In a narrower
+  // window the lines around the picture wrap and take more room, so here the picture
+  // gives up the height that is missing, down to a size that can still be read.
+  const SMALLEST_PICTURE = 200; // px
+
+  function fitPicture() {
+    const svg = $("qPicture").querySelector("svg");
+    if (!svg) return;
+    const panel = $("gamePanel");
+    svg.style.maxHeight = ""; // back to the size the stylesheet gives
+    for (let i = 0; i < 3; i++) {
+      const over = panel.scrollHeight - panel.clientHeight; // 0 wherever the box grows with what is in it, as on phones
+      if (over <= 0) return;
+      const height = svg.getBoundingClientRect().height;
+      const smaller = Math.max(SMALLEST_PICTURE, Math.floor(height - over - 1));
+      if (smaller >= height) return;
+      svg.style.maxHeight = smaller + "px";
+    }
+  }
+
+  // Shows the current question, with the clocks and the score above it.
+  function showQuestion() {
+    drawQuestion();
+    drawHud();
+    fitPicture(); // last, once everything around the picture has its height
   }
 
   function drawHud() {
@@ -640,10 +670,7 @@
   // After an answer: show the next question, or the end screen if that was the last.
   function advance() {
     if (round.finished) finishRound();
-    else {
-      drawQuestion();
-      drawHud();
-    }
+    else showQuestion();
   }
 
   function onTick() {
@@ -653,8 +680,8 @@
       finishRound();
       return;
     }
-    if (ev === "advanced") drawQuestion();
-    drawHud();
+    if (ev === "advanced") showQuestion();
+    else drawHud();
   }
 
   // Keeps only the characters an answer can contain.
@@ -883,6 +910,7 @@
 
     let resizeTimer = 0;
     window.addEventListener("resize", () => {
+      if (state.view === "game") fitPicture();
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => {
         if (state.view === "settings") renderHistory();

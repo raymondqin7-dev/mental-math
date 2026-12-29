@@ -190,7 +190,7 @@ test("random helpers stay in range and can be repeated", () => {
 });
 
 /* ====================================================================
- * Mental math
+ * Arithmetic
  * ==================================================================== */
 
 function checkIntQuestion(q, s) {
@@ -229,7 +229,7 @@ function checkArithAnswerHandling(q) {
   }
 }
 
-test("mental math: Zetamac default problems are correct and inside the ranges", () => {
+test("arithmetic: Zetamac default problems are correct and inside the ranges", () => {
   const s = arithSettings({});
   const ops = {};
   for (let i = 0; i < N; i++) {
@@ -242,7 +242,7 @@ test("mental math: Zetamac default problems are correct and inside the ranges", 
   ["add", "sub", "mul", "div"].forEach((o) => near(ops[o] / N, 0.25, 0.08, "share of " + o));
 });
 
-test("mental math: only the ticked operations appear", () => {
+test("arithmetic: only the ticked operations appear", () => {
   [["add"], ["sub"], ["mul"], ["div"], ["add", "div"], ["sub", "mul"]].forEach((on) => {
     const s = arithSettings({ add: false, sub: false, mul: false, div: false });
     on.forEach((o) => { s[o] = true; });
@@ -252,7 +252,7 @@ test("mental math: only the ticked operations appear", () => {
   });
 });
 
-test("mental math: unusual ranges (single values, zeros, very large)", () => {
+test("arithmetic: unusual ranges (single values, zeros, very large)", () => {
   const configs = [
     { addA: [5, 5], addB: [7, 7], mulA: [3, 3], mulB: [9, 9] },
     { addA: [0, 0], addB: [0, 0], mulA: [0, 3], mulB: [0, 0] },
@@ -274,7 +274,7 @@ test("mental math: unusual ranges (single values, zeros, very large)", () => {
   for (let i = 0; i < 50; i++) eq(Q.generate("arith", z).text, `4 ${DIVIDE} 1`);
 });
 
-test("mental math: fraction problems are correct, positive and typed answers are judged exactly", () => {
+test("arithmetic: fraction problems are correct, positive and typed answers are judged exactly", () => {
   const s = arithSettings({ fractions: true });
   let count = 0;
   const ops = {};
@@ -307,7 +307,7 @@ test("mental math: fraction problems are correct, positive and typed answers are
   eq(Object.keys(divisors).sort().join(), "fraction,whole", "division by fractions and by whole numbers both come up");
 });
 
-test("mental math: decimal problems are correct, positive and never end in a zero", () => {
+test("arithmetic: decimal problems are correct, positive and never end in a zero", () => {
   const s = arithSettings({ decimals: true });
   let count = 0;
   const ops = {};
@@ -330,7 +330,7 @@ test("mental math: decimal problems are correct, positive and never end in a zer
   eq(Object.keys(ops).sort().join(), "add,div,mul,sub");
 });
 
-test("mental math: fractions and decimals make up 35% of problems, fixed", () => {
+test("arithmetic: fractions and decimals make up 35% of problems, fixed", () => {
   const share = (over) => {
     const s = arithSettings(over), c = { int: 0, frac: 0, dec: 0 };
     for (let i = 0; i < N * 2; i++) c[Q.generate("arith", s).kind]++;
@@ -354,7 +354,7 @@ function checkOptions(q, opts) {
   eq(opts.filter((o) => o.correct).length, 1, "exactly one correct");
 }
 
-test("multiple choice, mental math: four different options, one correct, wrong ones really wrong", () => {
+test("multiple choice, arithmetic: four different options, one correct, wrong ones really wrong", () => {
   const configs = [
     {}, { fractions: true, decimals: true }, { addA: [0, 0], addB: [0, 0], mulA: [0, 1], mulB: [0, 1] },
     { addA: [0, 3], addB: [0, 3], mulA: [1, 2], mulB: [1, 2] }, { addA: [0, 1000000], addB: [0, 1000000], mulA: [0, 1000000], mulB: [0, 1000000] },
@@ -808,7 +808,7 @@ test("settings: sanitize repairs anything read back from storage", () => {
 
 test("settings: invalid values are reported on the right field", () => {
   const fieldsOf = (mode, over) => S.validate(mode, Object.assign(S.defaults(mode), over)).map((e) => e.field).sort().join();
-  // mental math
+  // arithmetic
   eq(fieldsOf("arith", { add: false, sub: false, mul: false, div: false }), "ops");
   eq(fieldsOf("arith", { addA: ["", 100] }), "addA"); eq(fieldsOf("arith", { addA: [100, 2] }), "addA"); eq(fieldsOf("arith", { addB: [2.5, 3] }), "addB");
   eq(fieldsOf("arith", { addA: [2, 1000001] }), "addA"); eq(fieldsOf("arith", { addA: [-1, 5] }), "addA"); eq(fieldsOf("arith", { addA: ["2", 5] }), "addA");

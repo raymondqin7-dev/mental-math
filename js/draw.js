@@ -18,7 +18,7 @@
 
   function open(w, h, label) {
     const shown = Math.min(520, Math.round(w * 1.25));
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" class="pic" style="max-width:${shown}px" role="img" aria-label="${U.esc(label)}">` +
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" class="pic" style="--w:${shown}px" role="img" aria-label="${U.esc(label)}">` +
       `<rect class="pic-bg" x="0.5" y="0.5" width="${w - 1}" height="${h - 1}"/>`;
   }
 

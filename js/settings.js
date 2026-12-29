@@ -3,7 +3,7 @@
  * The settings of each mode: their default values, the built-in presets,
  * and the checks that run when Start is pressed.
  *
- * The three modes are "arith" (mental math), "conv" (fractions to decimals)
+ * The three modes are "arith" (arithmetic), "conv" (fractions to decimals)
  * and "estim" (estimation).
  */
 (function (root) {
@@ -85,7 +85,7 @@
 
   // How answers are taken in a round:
   //   "auto"      the question moves on as soon as the typed answer is right
-  //   "manual"    the answer is typed and submitted (mental math and conversions)
+  //   "manual"    the answer is typed and submitted (arithmetic and conversions)
   //   "mc"        multiple choice
   //   "close"     estimation, typed and scored by closeness
   //   "interval"  estimation, a lower and an upper bound

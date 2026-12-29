@@ -1,6 +1,6 @@
 # Mental math practice
 
-A Zetamac-style practice site with three modes on one page: mental math, fractions to decimals, and estimation. It runs in any browser, works on phones, and keeps working without an internet connection after the first visit.
+A Zetamac-style practice site with three modes on one page: arithmetic, fractions to decimals, and estimation. It runs in any browser, works on phones, and keeps working without an internet connection after the first visit.
 
 **Open it here: https://raymondqin7-dev.github.io/mental-math/**
 
@@ -10,9 +10,9 @@ A Zetamac-style practice site with three modes on one page: mental math, fractio
 
 ## The three modes
 
-Each mode is a tab. The settings of the open tab are on the same page, and a round takes their place when Start is pressed.
+Each mode is a tab. The settings of the open tab are on the same page, and a round takes their place when Start is pressed. On a computer the round is shown large, in the middle of the window.
 
-### Mental math
+### Arithmetic
 
 - Tick any of addition, subtraction, multiplication and division, and set the ranges, the same way as on Zetamac. Subtraction problems are addition problems in reverse and division problems are multiplication problems in reverse, so the answers are whole numbers and never negative.
 - **Include fractions** and **Include decimals** add problems such as `7/12 − 1/3` and `7.08 ÷ 1.2`. When either box is ticked, about 35% of the problems are of those kinds and 65% are regular ones. That mix is fixed.
@@ -80,7 +80,7 @@ Each mode comes with one preset:
 
 | Mode | Preset | Settings |
 | --- | --- | --- |
-| Mental math | Zetamac default | Addition and subtraction with 2 to 100, multiplication and division with 2 to 12 times 2 to 100, auto submit, 120 seconds |
+| Arithmetic | Zetamac default | Addition and subtraction with 2 to 100, multiplication and division with 2 to 12 times 2 to 100, auto submit, 120 seconds |
 | Fractions to decimals | 4 places, denominators to 99 | Fraction to decimal, numerators 1 to 10, denominators 2 to 99, 4 decimal places, auto submit, 120 seconds |
 | Estimation | Intervals, 18 questions | All five kinds, interval scoring, 18 questions, 60 seconds for each question |
 
@@ -100,7 +100,7 @@ Each mode comes with one preset:
 
 ## Phones and tablets
 
-The page fits small screens. Answer boxes bring up the number keypad, a `/` button appears for fraction answers because number keypads have no such key, and there is a Submit button because they have no Enter key either. For a question with a picture the keypad stays closed until the answer box is tapped, so the picture is not covered.
+The page fits small screens, and the round stays at the top of the screen, clear of the keypad. Answer boxes bring up the number keypad, a `/` button appears for fraction answers because number keypads have no such key, and there is a Submit button because they have no Enter key either. For a question with a picture the keypad stays closed until the answer box is tapped, so the picture is not covered.
 
 To put it on the home screen:
 
@@ -165,7 +165,7 @@ npx playwright install chromium
 node tests/e2e.js
 ```
 
-runs 27 tests that click through the real page in a browser: every mode and scoring system, the clocks, presets and histories, invalid settings, dark mode, phone-sized screens with touch, offline use, and blocked or damaged browser storage. It takes about two and a half minutes. `SHOTS=shots node tests/e2e.js` also saves screenshots to a folder.
+runs 31 tests that click through the real page in a browser: every mode and scoring system, the clocks, presets and histories, invalid settings, dark mode, computer windows of four sizes, phone-sized screens with touch, offline use, and blocked or damaged browser storage. It takes about two and a half minutes. `SHOTS=shots node tests/e2e.js` also saves screenshots to a folder.
 
 The browser tests run in Chromium, including its imitation of phone screens. The site has not been tried by these tests in Safari or Firefox, or on a real phone.
 

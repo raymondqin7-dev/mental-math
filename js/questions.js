@@ -24,7 +24,7 @@
   const APPROX = "\u2248";
 
   /* ====================================================================
-   * 1. Mental math: the four Zetamac operations, plus fractions and decimals
+   * 1. Arithmetic: the four Zetamac operations, plus fractions and decimals
    * ==================================================================== */
 
   function intQ(op, text, answer, a, b) {
@@ -716,7 +716,7 @@
     return U.parseDec(s);
   }
 
-  // Checks a typed answer to a mental math or conversion question.
+  // Checks a typed answer to an arithmetic or conversion question.
   // valid is false when the text is not a finished answer (so nothing should be scored).
   // For a fraction to decimal question, full says whether every decimal place was typed
   // (2500 for 0.2500, not just 25). Auto submit waits for that, so that zeros typed

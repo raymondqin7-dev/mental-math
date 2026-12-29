@@ -19,7 +19,7 @@
   } catch (e) {}
 </script>
 </head>
-<body>
+<body data-view="settings">
 <div class="wrap">
 
   <header class="top" id="top">
@@ -30,7 +30,7 @@
   <!-- Settings screen: the three tabs, the settings of the open tab, and its history. -->
   <main id="settingsView">
     <div class="tabs" role="tablist" aria-label="Practice mode">
-      <button type="button" class="tab" role="tab" data-mode="arith" aria-selected="true">Mental math</button>
+      <button type="button" class="tab" role="tab" data-mode="arith" aria-selected="true">Arithmetic</button>
       <button type="button" class="tab" role="tab" data-mode="conv" aria-selected="false">Fractions to decimals</button>
       <button type="button" class="tab" role="tab" data-mode="estim" aria-selected="false">Estimation</button>
     </div>
@@ -57,12 +57,14 @@
 
   <!-- Round screen. -->
   <main id="gameView" hidden>
-    <div class="panel game">
+    <div class="panel game" id="gamePanel">
       <div class="hud">
         <span id="hudLeft"></span>
         <span id="hudRight"></span>
       </div>
 
+      <!-- The question and where it is answered. On a computer this part sits in the middle of the window. -->
+      <div class="mid">
       <p class="prompt" id="qPrompt" hidden></p>
       <div class="picture" id="qPicture" hidden></div>
 
@@ -86,13 +88,16 @@
 
         <div class="mc" id="mcRow" hidden></div>
       </form>
+      </div>
 
-      <p class="note hint" id="hintLine" hidden></p>
-      <p class="note last" id="lastLine"></p>
+      <div class="low">
+        <p class="note hint" id="hintLine" hidden></p>
+        <p class="note last" id="lastLine"></p>
 
-      <div class="gamebtns">
-        <button type="button" class="btn" id="endBtn">End</button>
-        <button type="button" class="btn" id="resetBtn">Reset<span class="keyhint"> (Esc)</span></button>
+        <div class="gamebtns">
+          <button type="button" class="btn" id="endBtn">End</button>
+          <button type="button" class="btn" id="resetBtn">Reset<span class="keyhint"> (Esc)</span></button>
+        </div>
       </div>
     </div>
   </main>

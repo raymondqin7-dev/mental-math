@@ -268,7 +268,7 @@ function asDecimal(r) {
   return null;
 }
 const asFraction = (r, times) => (r.d === 1n && !times ? String(r.n) : `${r.n * BigInt(times || 1)}/${r.d * BigInt(times || 1)}`);
-// What to type for a mental math problem.
+// What to type for an arithmetic problem.
 function arithAnswer(q, variant) {
   const r = exact(q.text);
   if (!q.slash) return asDecimal(r);
@@ -396,7 +396,7 @@ async function main() {
     eq(await page.title(), "Mental math practice");
     eq(await view(page), "settings");
     eq(await page.evaluate(() => Array.from(document.querySelectorAll(".tab")).map((t) => t.textContent + ":" + t.getAttribute("aria-selected")).join(", ")),
-      "Mental math:true, Fractions to decimals:false, Estimation:false");
+      "Arithmetic:true, Fractions to decimals:false, Estimation:false");
     const p = await presetState(page);
     eq(p.names.join("|"), "Zetamac default"); eq(p.chosen, "Zetamac default"); eq(p.canDelete, false);
     const vals = await page.evaluate(() => Array.from(document.querySelectorAll("#settingsForm [data-key]")).map((el) => el.dataset.key + "=" + (el.type === "checkbox" ? el.checked : el.value)).join(" "));
@@ -1248,6 +1248,263 @@ async function main() {
     eq(await value(page, key("count")), "3"); eq((await presetState(page)).chosen, "Custom (not saved)");
   });
 
+  for (const [w, h] of [[1440, 900], [1100, 640]]) {
+    await test(`computer layout, ${w} by ${h} window: the round is large and in the middle of the window`, async (open) => {
+      const page = await open({ context: { viewport: { width: w, height: h } } });
+      ok(await page.evaluate(() => matchMedia("(pointer: fine)").matches), "a mouse, not a touch screen");
+      const measure = () => page.evaluate(() => {
+        const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; };
+        const shown = (el) => el && el.getClientRects().length > 0;
+        const el = (id) => document.getElementById(id);
+        // Everything that makes up the question and its answer: the text, the boxes, the Submit button, the options.
+        const parts = ["qText", "qSuffix", "singleBox", "boundsRow", "mcRow", "qPrompt", "qPicture"].map(el).filter(shown).map(box);
+        const panel = el("gameView").hidden ? document.querySelector(".end") : el("gamePanel");
+        return {
+          group: { top: Math.min(...parts.map((p) => p.top)), bottom: Math.max(...parts.map((p) => p.bottom)) },
+          line: shown(el("qText")) && shown(el("singleBox")) ? { left: box(el("qText")).left, right: box(el("singleBox")).right } : null,
+          panel: box(panel),
+          font: parseFloat(getComputedStyle(el("qLine")).fontSize),
+          answer: shown(el("answer")) ? box(el("answer")) : null,
+          answerFont: parseFloat(getComputedStyle(el("answer")).fontSize),
+          lower: shown(el("lower")) ? box(el("lower")) : null,
+          picture: shown(el("qPicture")) ? box(document.querySelector("#qPicture svg")) : null,
+          scroll: document.documentElement.scrollHeight - window.innerHeight,
+          sideScroll: document.documentElement.scrollWidth - window.innerWidth,
+          inside: [panel.scrollHeight - panel.clientHeight, panel.scrollWidth - panel.clientWidth],
+        };
+      });
+      const centered = (g, what) => {
+        near((g.panel.top + g.panel.bottom) / 2, h / 2, 1.5, what + ": the gray box is half way down the window");
+        near((g.panel.left + g.panel.right) / 2, w / 2, 1.5, what + ": and half way across");
+        ok(g.panel.top >= 24 - 1 && g.panel.bottom <= h - 24 + 1, what + ": the gray box keeps clear of the window's edges: " + JSON.stringify(g.panel));
+        ok(g.scroll <= 0 && g.sideScroll <= 0, what + ": nothing to scroll: " + JSON.stringify([g.scroll, g.sideScroll]));
+        ok(g.inside[0] <= 0 && g.inside[1] <= 0, what + ": and nothing to scroll inside the gray box: " + JSON.stringify(g.inside));
+      };
+      // The question is exactly half way down the window whenever the gray box has not grown to the window's height.
+      // Where it has, each band takes just the room it needs, and the question may sit a little off the middle.
+      const middle = (g, what) => near((g.group.top + g.group.bottom) / 2, h / 2, g.panel.height < h - 49 ? 1.5 : 70, what);
+
+      // 1. Arithmetic with fractions, manual submit: notes come and go under the question.
+      await setTick(page, "fractions", true); await setTick(page, "decimals", true);
+      await setChoice(page, "style", "manual");
+      await setBox(page, "time", 0); await setBox(page, "count", 40);
+      await startRound(page);
+      const tops = new Set();
+      const notes = new Set();
+      for (let i = 0; i < 40; i++) {
+        const q = await look(page);
+        const g = await measure();
+        centered(g, q.text);
+        near((g.group.top + g.group.bottom) / 2, h / 2, 1.5, "the question and answer box are half way down the window: " + q.text);
+        near((g.line.left + g.line.right) / 2, w / 2, 1.5, "and centered across it: " + q.text);
+        ok(g.font >= 44 && g.answerFont >= 40 && g.answer.height >= 68 && g.answer.width >= 240, "large type and a large answer box: " + JSON.stringify([g.font, g.answerFont, g.answer.height, g.answer.width]));
+        ok(g.panel.height >= Math.min(480, h - 48) - 1 && g.panel.width >= Math.min(1000, w - 40) - 1, "a large gray box: " + JSON.stringify(g.panel));
+        tops.add(Math.round(g.answer.top));
+        notes.add((q.hint ? "hint" : "no hint") + (q.last ? ", previous" : ", no previous"));
+        if (i === 3) await shot(page, `c_${w}_arith`);
+        await page.keyboard.type(arithAnswer(q, 0));
+        await page.keyboard.press("Enter");
+      }
+      ok(notes.size >= 3, "the notes under the question came and went: " + Array.from(notes).join(" | "));
+      eq(tops.size, 1, "the answer box never moved: " + Array.from(tops).join(", "));
+      eq((await endScreen(page)).detail.startsWith("40 correct"), true);
+      let g = await measure();
+      centered(g, "the result");
+      ok(g.panel.height >= Math.min(480, h - 48) - 1, "the result box is as large as the round was");
+      eq(await page.evaluate(() => getComputedStyle(document.getElementById("endScore")).fontSize), "44px", "a large score");
+      await shot(page, `c_${w}_end`);
+
+      // 2. Fractions to decimals, auto submit.
+      await page.click("#changeBtn");
+      await tab(page, "conv");
+      await startRound(page);
+      g = await measure();
+      centered(g, "fraction to decimal");
+      near((g.group.top + g.group.bottom) / 2, h / 2, 1.5, "fraction to decimal: the question is half way down the window");
+      ok(g.font >= 44 && g.answer.height >= 68, "fraction to decimal is large too");
+      await shot(page, `c_${w}_conv`);
+      await page.keyboard.press("Escape");
+
+      // 3. Estimation: text questions with two bounds, then pictures, then multiple choice.
+      await page.click("#endBtn"); await page.click("#changeBtn");
+      await tab(page, "estim");
+      await setBox(page, "count", 30); await setBox(page, "perQ", 0);
+      await startRound(page);
+      const kinds = {};
+      const sorts = { picture: 0, text: 0 };
+      for (let i = 0; i < 30; i++) {
+        const q = await look(page);
+        const t = await estimTruth(page, q);
+        g = await measure();
+        centered(g, t.kind);
+        sorts[q.picture ? "picture" : "text"]++;
+        // In a short window, the boxes under a picture give some of their height to the picture.
+        ok(g.lower.height >= (q.picture && h <= 720 ? 46 : 56) && g.lower.width >= 180, "large boxes for the bounds: " + JSON.stringify(g.lower));
+        if (q.picture) ok(g.picture.height >= Math.min(300, h - 410) && g.picture.bottom < g.lower.top, "a large picture above the boxes: " + JSON.stringify(g.picture));
+        else middle(g, "the question and its boxes are half way down the window: " + q.text);
+        if (!kinds[t.kind]) { kinds[t.kind] = true; await shot(page, `c_${w}_estim_${t.kind}`); }
+        await giveRange(page, t.value * 0.9, t.value * 1.1, "keys");
+      }
+      // The questions are drawn at random, so this asks only for what thirty of them all but certainly bring.
+      ok(Object.keys(kinds).length >= 3 && sorts.picture >= 2 && sorts.text >= 2, "questions with and without pictures were seen: " + Object.keys(kinds).join(", ") + " " + JSON.stringify(sorts));
+      await endScreen(page);
+      await page.click("#changeBtn");
+      await setChoice(page, "qtype", "mc"); await setBox(page, "count", 24);
+      await startRound(page);
+      const seen = { picture: 0, text: 0 };
+      for (let i = 0; i < 24; i++) {
+        const q = await look(page);
+        g = await measure();
+        centered(g, "multiple choice");
+        if (!q.picture) middle(g, "multiple choice: the question and its options are half way down the window: " + q.text);
+        const sizes = await page.evaluate(() => Array.from(document.querySelectorAll("#mcRow .opt")).map((b) => Math.round(b.getBoundingClientRect().height)));
+        ok(sizes.length === 4 && sizes.every((x) => x >= 50), "large option buttons: " + sizes.join(", "));
+        const sort = q.picture ? "picture" : "text";
+        if (!seen[sort]++) await shot(page, `c_${w}_estim_multiple_choice_${sort}`);
+        await page.keyboard.press("1");
+      }
+      ok(seen.picture >= 1 && seen.text >= 1, "multiple choice came with and without pictures: " + JSON.stringify(seen));
+      await endScreen(page);
+    });
+  }
+
+  await test("computer layout, half-width window: a picture gives up height so that the round still fits", async (open) => {
+    const w = 720;
+    let h = 760;
+    const page = await open({ context: { viewport: { width: w, height: h } } });
+    ok(await page.evaluate(() => matchMedia("(pointer: fine)").matches), "a mouse, not a touch screen");
+    const measure = () => page.evaluate(() => {
+      const box = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height }; };
+      const shown = (el) => el && el.getClientRects().length > 0;
+      const panel = document.getElementById("gamePanel");
+      const svg = document.querySelector("#qPicture svg");
+      return {
+        window: [window.innerWidth, window.innerHeight],
+        panel: box(panel),
+        inside: panel.scrollHeight - panel.clientHeight,
+        page: [document.documentElement.scrollHeight - window.innerHeight, document.documentElement.scrollWidth - window.innerWidth],
+        picture: svg ? box(svg) : null,
+        fitted: svg ? svg.style.maxHeight : "", // set by the page when the picture had to give up height
+        answers: ["lower", "upper", "answer", "submitBtn", "submitBtn2"].map((id) => document.getElementById(id)).filter(shown).map(box)
+          .concat(Array.from(document.querySelectorAll("#mcRow .opt")).map(box)),
+        options: Array.from(document.querySelectorAll("#mcRow .opt")).map(box),
+        reset: box(document.getElementById("resetBtn")),
+      };
+    });
+    const fits = (g, what) => {
+      eq(g.window.join(" by "), w + " by " + h, what + ": the window");
+      near((g.panel.top + g.panel.bottom) / 2, h / 2, 1.5, what + ": the gray box is half way down the window");
+      ok(g.panel.top >= 24 - 1 && g.panel.bottom <= h - 24 + 1 && g.panel.left >= 0 && g.panel.right <= w, what + ": and inside it: " + JSON.stringify(g.panel));
+      ok(g.page[0] <= 0 && g.page[1] <= 0, what + ": the page has nothing to scroll: " + g.page);
+      ok(g.inside <= 0, what + ": and neither has the gray box: " + g.inside);
+      ok(g.reset.bottom <= g.panel.bottom && g.answers.every((a) => a.left >= g.panel.left && a.right <= g.panel.right && a.bottom <= g.panel.bottom), what + ": the boxes and buttons are all inside the gray box");
+      if (g.picture) {
+        ok(g.picture.height >= 200 - 0.5, what + ": the picture is still large enough to read: " + g.picture.height);
+        ok(g.picture.top >= g.panel.top && g.answers.length > 0 && g.answers.every((a) => a.top >= g.picture.bottom), what + ": and the answer goes under it");
+      }
+    };
+
+    // Every kind of estimation question, with two bounds. In a window this narrow the bounds and Submit take two lines.
+    await tab(page, "estim");
+    await setBox(page, "count", 20); await setBox(page, "perQ", 0);
+    await startRound(page);
+    const seen = { picture: 0, text: 0 };
+    for (let i = 0; i < 20; i++) {
+      const q = await look(page);
+      const sort = q.picture ? "picture" : "text";
+      fits(await measure(), "two bounds, " + (q.picture ? q.prompt : q.text));
+      if (!seen[sort]++) await shot(page, "c_half_bounds_" + sort);
+      await page.fill("#lower", "1"); await page.fill("#upper", "2");
+      await page.keyboard.press("Enter");
+    }
+    ok(seen.picture >= 1 && seen.text >= 1, "questions with and without pictures were seen: " + JSON.stringify(seen));
+    await endScreen(page);
+
+    // Path pictures with multiple choice: the picture is wider than it is tall, and the options go two by two.
+    await page.click("#changeBtn");
+    for (const kind of ["muldiv", "large", "power", "visual"]) await setTick(page, kind, false);
+    await setChoice(page, "qtype", "mc"); await setBox(page, "count", 6);
+    await startRound(page);
+    let g;
+    for (let i = 0; i < 5; i++) {
+      g = await measure();
+      fits(g, "multiple choice under a picture");
+      ok(/^\d+px$/.test(g.fitted) && g.picture.height < 340, "the picture gave up some of its height: " + JSON.stringify([g.fitted, g.picture.height]));
+      eq(g.options.length, 4);
+      ok(g.options[0].top === g.options[1].top && g.options[2].top === g.options[3].top && g.options[2].top > g.options[0].bottom, "the options go two by two");
+      near(g.options[0].right - g.options[0].left, g.options[3].right - g.options[3].left, 0.5, "and are equally wide");
+      if (i === 0) await shot(page, "c_half_multiple_choice_picture");
+      await page.keyboard.press("2");
+    }
+    // The last question stays on screen while the window changes size.
+    const before = (await measure()).picture.height;
+    h = 620;
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((height) => window.innerHeight === height && document.querySelector("#qPicture svg").getBoundingClientRect().height < height / 2, h);
+    g = await measure();
+    fits(g, "after the window was made shorter");
+    ok(g.picture.height < before - 40, "the picture shrank with the window: " + JSON.stringify([before, g.picture.height]));
+    await shot(page, "c_half_shorter");
+    h = 900;
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForFunction((height) => window.innerHeight === height && document.querySelector("#qPicture svg").style.maxHeight === "", h);
+    g = await measure();
+    fits(g, "after the window was made taller");
+    ok(g.fitted === "" && g.picture.height > before + 20, "the picture is back at its full size: " + JSON.stringify([before, g.picture.height, g.fitted]));
+    await page.keyboard.press("1");
+    await endScreen(page);
+  });
+
+  await test("computer layout, small window: a question too tall for the window scrolls inside its box", async (open) => {
+    const w = 640, h = 400; // too short for any multiple choice question
+    const page = await open({ context: { viewport: { width: w, height: h } } });
+    ok(await page.evaluate(() => matchMedia("(pointer: fine)").matches), "a mouse, not a touch screen");
+    await tab(page, "estim");
+    for (const kind of ["muldiv", "power", "visual", "path"]) await setTick(page, kind, false);
+    await setRange(page, "largeDigits", 12, 15); // the longest questions there are
+    await setChoice(page, "qtype", "mc");
+    await setBox(page, "count", 8); await setBox(page, "perQ", 0);
+    await startRound(page);
+    const measure = () => page.evaluate(() => {
+      const panel = document.getElementById("gamePanel");
+      const r = panel.getBoundingClientRect();
+      const reset = document.getElementById("resetBtn").getBoundingClientRect();
+      return {
+        top: r.top, bottom: r.bottom, left: r.left, right: r.right,
+        inside: panel.scrollHeight - panel.clientHeight,
+        at: panel.scrollTop,
+        page: [document.documentElement.scrollHeight - window.innerHeight, document.documentElement.scrollWidth - window.innerWidth, window.scrollY],
+        sideways: panel.scrollWidth - panel.clientWidth,
+        resetInView: reset.top >= r.top && reset.bottom <= r.bottom,
+        options: Array.from(document.querySelectorAll("#mcRow .opt")).map((b) => { const o = b.getBoundingClientRect(); return o.left >= r.left && o.right <= r.right; }),
+      };
+    });
+    for (let i = 0; i < 8; i++) {
+      const q = await look(page);
+      let g = await measure();
+      eq(g.at, 0, "a new question starts at the top of its box: " + q.text);
+      near((g.top + g.bottom) / 2, h / 2, 1.5, "the gray box is still half way down the window");
+      ok(g.top >= 24 - 1 && g.bottom <= h - 24 + 1 && g.left >= 0 && g.right <= w, "and inside it: " + JSON.stringify(g));
+      eq(g.page.join(","), "0,0,0", "the page itself has nothing to scroll");
+      ok(g.inside > 0, "the question is taller than the box, so the box scrolls: " + g.inside);
+      ok(g.sideways <= 0 && g.options.length === 4 && g.options.every(Boolean), "nothing runs off the side of the box: " + JSON.stringify(g));
+      if (i === 0) await shot(page, "c_small_top");
+      // Scrolling the box brings the rest into view.
+      await page.mouse.move(w / 2, h / 2);
+      await page.mouse.wheel(0, 2000);
+      await page.waitForFunction((inside) => document.getElementById("gamePanel").scrollTop >= inside - 1, g.inside);
+      g = await measure();
+      ok(g.resetInView, "the buttons under the question can be reached: " + JSON.stringify(g));
+      eq(g.page.join(","), "0,0,0", "and the page still has not moved");
+      if (i === 0) await shot(page, "c_small_scrolled");
+      await page.keyboard.press(String(1 + (i % 4)));
+    }
+    await endScreen(page);
+    const end = await page.evaluate(() => { const r = document.querySelector(".end").getBoundingClientRect(); return [r.top, r.bottom, document.documentElement.scrollHeight - window.innerHeight]; });
+    near((end[0] + end[1]) / 2, h / 2, 1.5, "the result is in the middle of the small window");
+    eq(end[2], 0, "and fits it");
+  });
+
   for (const device of [
     { name: "iPhone 13", context: devices["iPhone 13"] },
     { name: "Pixel 5", context: devices["Pixel 5"] },
@@ -1283,6 +1540,15 @@ async function main() {
       await page.tap("#startBtn");
       eq(await view(page), "game");
       eq(await page.getAttribute("#answer", "inputmode"), "decimal", "the number keypad is asked for");
+      // The large, centered round is for computers. A phone keeps the compact one at the top, clear of the keypad.
+      const place = await page.evaluate(() => ({
+        font: getComputedStyle(document.getElementById("qLine")).fontSize,
+        box: Math.round(document.getElementById("answer").getBoundingClientRect().height),
+        top: Math.round(document.getElementById("gamePanel").getBoundingClientRect().top),
+        answerBottom: Math.round(document.getElementById("answer").getBoundingClientRect().bottom),
+      }));
+      eq(place.font, "26px", "the phone size of the question"); eq(place.box, 46, "the phone size of the answer box");
+      ok(place.top <= 16 && place.answerBottom <= 220, "the round is at the top of the screen: " + JSON.stringify(place));
       let usedSlash = false;
       for (let i = 0; i < 30; i++) {
         const q = await look(page);
@@ -1323,9 +1589,10 @@ async function main() {
         const t = await estimTruth(page, q);
         await noSideScroll(page, "estimation round: " + (q.text || q.prompt));
         if (q.picture) {
-          const box = await page.evaluate(() => { const r = document.querySelector("#qPicture svg").getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight }; });
+          const box = await page.evaluate(() => { const svg = document.querySelector("#qPicture svg"); const r = svg.getBoundingClientRect(); return { l: r.left, r: r.right, w: r.width, h: r.height, vw: window.innerWidth, vh: window.innerHeight, fitted: svg.style.maxHeight }; });
           ok(box.l >= 0 && box.r <= box.vw + 0.5 && box.w > 100, "the picture fits across the screen");
           ok(box.h <= box.vh * 0.5 + 1, "the picture is at most half the screen tall");
+          eq(box.fitted, "", "on a phone the page scrolls, so the picture is not made smaller to fit");
         }
         if (!shots[t.kind]) { shots[t.kind] = true; await shot(page, `p_${tag}_estim_${t.kind}`); }
         // With a picture the keyboard is put away. With a number question the lower bound is ready to type in.
